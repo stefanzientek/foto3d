@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Stefan's Geheimbild 3D-Druck</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-title" content="Geheimbild"><meta name="theme-color" content="#17120e"><meta name="robots" content="noindex">
+<style>
+@font-face{font-family:Archivo;font-weight:400;font-display:swap;src:url(archivo-400.woff2) format('woff2')}
+@font-face{font-family:Archivo;font-weight:600;font-display:swap;src:url(archivo-600.woff2) format('woff2')}
+@font-face{font-family:Archivo;font-weight:800;font-display:swap;src:url(archivo-800.woff2) format('woff2')}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141310);--ink:light-dark(#15130c,#f5f1e4);--stage:light-dark(#ffd23f,#4a3a06);--line:light-dark(#d8d4c6,#3d3a30);--act:light-dark(#1f3bd6,#9fb0ff);--on:light-dark(#fff,#10131f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-weight:800;font-stretch:112%;line-height:1.05;margin:0}h1{font-size:34px}h2{font-size:20px;margin-bottom:10px}
+.w{max-width:1000px;margin:auto;padding:22px 16px}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#stage{background:var(--stage)}#stage p{margin:8px 0 14px;max-width:60ch}
+#cv{display:block;margin:auto;max-width:100%;max-height:56vh;touch-action:none;cursor:grab;box-shadow:0 10px 0 -4px #0003}
+.btn{display:flex;align-items:center;justify-content:center;min-height:50px;padding:10px 18px;border:0;border-radius:6px;background:var(--act);color:var(--on);font:600 17px Archivo,system-ui,sans-serif;cursor:pointer;width:100%}
+.btn:disabled{opacity:.5}#file{position:absolute;opacity:0;width:1px;height:1px}#file:focus-visible+label{outline:3px solid var(--act);outline-offset:2px}
+#c3{display:block;width:100%;height:min(56vh,460px);touch-action:pan-y;cursor:grab}[hidden]{display:none!important}
+#stage{transition:background .4s,color .4s}#stage.night{background:#17120e;color:#f6ead6}#stage.night #c3{background:radial-gradient(circle at 50% 52%,#6b3f1c 0,#17120e 62%)}#lit{max-width:260px;margin:12px auto 0;background:none;color:inherit;border:2px solid currentColor}
+#hint{font-size:14px;text-align:center;margin:14px auto 0}
+</style>
+<section id="stage"><div class="w"><h1>Stefan's Geheimbild 3D-Druck</h1><p>Fotos als Lampe, Büste oder Relief für den 3D-Drucker. Deine Fotos bleiben auf deinem Gerät.</p>
+<input type="file" id="file" accept="image/*" multiple><label class="btn" for="file" style="margin-bottom:18px" id="pick">Fotos auswählen</label>
+<canvas id="cv" width="320" height="400" aria-label="Vorschau des Drucks"></canvas><canvas id="c3" aria-label="Drehbare 3D-Vorschau"></canvas>
+<button class="btn lamp" id="lit" aria-pressed="true">Licht ausschalten</button><p id="hint">Beispielbilder. Seitlich wischen zum Drehen.</p></div></section>
+<style>
+#ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:30px}
+label.r{display:grid;grid-template-columns:1fr auto;font-weight:600;margin-bottom:8px}label.r input{grid-column:1/-1;width:100%;height:44px;accent-color:var(--act);margin:0}
+output{font-variant-numeric:tabular-nums}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin-bottom:14px;border:2px solid var(--ink);border-radius:6px;overflow:hidden}
+.seg.five{grid-auto-flow:row;grid-template-columns:repeat(6,1fr)}.five label{grid-column:span 2}.five label:nth-of-type(-n+2){grid-column:span 3;border-bottom:2px solid var(--ink)}
+.seg input{position:absolute;opacity:0}.seg label{display:grid;place-items:center;min-height:44px;cursor:pointer;font-weight:600;font-size:15px}
+.seg input:checked+label{background:var(--ink);color:var(--bg)}.seg input:focus-visible+label{outline:3px solid var(--act);outline-offset:-4px}
+.ck{display:flex;gap:10px;align-items:center;min-height:44px}.ck input{width:22px;height:22px;accent-color:var(--act)}
+.note{font-size:14px;margin:0 0 14px}
+</style>
+<main class="w"><div id="ctl">
+<section><h2>Was soll es werden?</h2>
+<div class="seg five"><input type="radio" name="mode" id="m-ball" checked><label for="m-ball">Kugellampe</label><input type="radio" name="mode" id="m-cube"><label for="m-cube">Würfellampe</label><input type="radio" name="mode" id="m-bust"><label for="m-bust">Büste</label><input type="radio" name="mode" id="m-litho"><label for="m-litho">Leuchtbild</label><input type="radio" name="mode" id="m-relief"><label for="m-relief">Relief</label></div>
+<p class="note" id="mnote"></p>
+<div class="flat"><div class="seg"><input type="radio" name="asp" id="a-45" checked><label for="a-45">4:5</label><input type="radio" name="asp" id="a-11"><label for="a-11">1:1</label><input type="radio" name="asp" id="a-32"><label for="a-32">3:2</label></div>
+<label class="r">Zoom<output></output><input type="range" id="zoom" min="1" max="8" step=".05" value="1" data-u="×"></label></div></section>
+<section class="lamp"><h2>Fotos und Ausschnitt</h2><p class="note">Bis zu vier Fotos. Ein Platz antippen, dann den Ausschnitt schieben.</p>
+<div id="slots"></div><canvas id="ed" width="240" height="240" aria-label="Ausschnitt des gewählten Fotos"></canvas>
+<label class="r">Zoom<output></output><input type="range" id="lz" min="1" max="6" step=".05" value="1" data-u="×"></label>
+<button class="btn" id="del">Foto entfernen</button></section>
+<section class="lamp"><h2>Lampe</h2>
+<label class="r">Größe<output></output><input type="range" id="lsz" min="60" max="180" step="5" value="100" data-u=" mm"></label>
+<label class="r" id="hl">Öffnung unten<output></output><input type="range" id="hol" min="40" max="75" step="1" value="60" data-u=" %"></label>
+<p class="note" id="led"></p></section>
+<section class="lamp"><h2>Geheimbild</h2>
+<div class="ck"><input type="checkbox" id="sec"><label for="sec">Außen ein Motiv, innen das Foto</label></div>
+<p class="note">Ohne Licht siehst du ein erhabenes Motiv. Mit Licht erscheint das Foto.</p>
+<div id="secbox"><div class="ck"><input type="checkbox" id="own"><label for="own">Jede Seite mit eigenem Text</label></div>
+<label for="stx" id="lb1" style="font-weight:600">Text, bis zu drei Zeilen</label><textarea class="tx" id="stx" rows="2" maxlength="60">Für dich</textarea>
+<div id="more"><label for="stx2" style="font-weight:600">Seite 2</label><textarea class="tx" id="stx2" rows="2" maxlength="60"></textarea><label for="stx3" style="font-weight:600">Seite 3</label><textarea class="tx" id="stx3" rows="2" maxlength="60"></textarea><label for="stx4" style="font-weight:600">Seite 4</label><textarea class="tx" id="stx4" rows="2" maxlength="60"></textarea><p class="note" id="ownn"></p></div>
+<p class="note" id="long" role="status"></p>
+<div class="seg"><input type="radio" name="sym" id="s-heart" checked><label for="s-heart">Herz</label><input type="radio" name="sym" id="s-star"><label for="s-star">Stern</label><input type="radio" name="sym" id="s-none"><label for="s-none">Nur Text</label></div>
+<label class="r">Höhe des Motivs<output></output><input type="range" id="mhi" min=".4" max="1.2" step=".1" value=".8" data-u=" mm"></label></div></section>
+<section class="lamp"><h2>Sockel</h2>
+<label class="r">Durchmesser der LED<output></output><input type="range" id="ldi" min="10" max="60" step="1" value="40" data-u=" mm"></label>
+<label class="r">Kabelrinne<output></output><input type="range" id="cab" min="0" max="12" step="1" value="6" data-u=" mm"></label>
+<p class="note">Die LED liegt in einer Mulde, das Kabel wird von oben in die Rinne gelegt. Der Stecker muss also nirgends durch. Bei einem Akku-Licht die Rinne auf 0 stellen.</p>
+<div class="ck"><input type="checkbox" id="shb" checked><label for="shb">In der Vorschau zeigen</label></div></section>
+<section class="bust"><h2>Büste</h2>
+<label class="r">Höhe<output></output><input type="range" id="hei" min="40" max="250" step="5" value="120" data-u=" mm"></label>
+<label class="r">Feinzeichnung aus dem Foto<output></output><input type="range" id="det" min="0" max="150" step="10" value="70" data-u=" %"></label>
+<div class="ck"><input type="checkbox" id="base" checked><label for="base">Mit Sockel</label></div></section>
+<section class="flat lamp"><h2>Bild</h2>
+<label class="r">Helligkeit<output></output><input type="range" id="bri" min="-50" max="50" value="0"></label>
+<label class="r">Kontrast<output></output><input type="range" id="con" min="50" max="200" value="100" data-u=" %"></label>
+<label class="r">Glätten<output></output><input type="range" id="smo" min="0" max="2" step=".1" value=".3" data-u=" mm"></label>
+<div class="ck"><input type="checkbox" id="inv"><label for="inv">Hell und dunkel tauschen</label></div></section>
+<section class="flat"><h2>Maße</h2>
+<label class="r">Breite<output></output><input type="range" id="wid" min="40" max="250" step="5" value="100" data-u=" mm"></label>
+<label class="r">Dünnste Stelle<output></output><input type="range" id="tmin" min=".4" max="3" step=".1" value=".8" data-u=" mm"></label>
+<label class="r">Tiefe des Bildes<output></output><input type="range" id="dep" min=".6" max="8" step=".1" value="2.2" data-u=" mm"></label>
+<label class="r">Rahmen<output></output><input type="range" id="fra" min="0" max="10" step=".5" value="3" data-u=" mm"></label>
+<label class="r">Feinheit (kleiner ist feiner)<output></output><input type="range" id="stp" min=".2" max=".6" step=".05" value=".3" data-u=" mm"></label></section>
+</div>
+<style>.tx{display:block;width:100%;margin:6px 0 14px;padding:10px;font:16px Archivo,system-ui,sans-serif;color:inherit;background:none;border:2px solid var(--line);border-radius:6px;resize:vertical}#saveb{margin-top:10px;background:none;color:inherit;border:2px solid var(--ink)}#slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#slots button{aspect-ratio:1;padding:0;border:2px solid var(--line);border-radius:6px;background:none;color:inherit;font:600 24px Archivo,sans-serif;overflow:hidden;cursor:pointer}#slots button[aria-pressed=true]{border:4px solid var(--act)}#slots canvas{width:100%;height:100%;display:block}#ed{display:block;width:min(240px,100%);margin:14px auto;touch-action:none;cursor:move}#del{background:none;color:inherit;border:2px solid var(--line)}#out{border-top:4px solid var(--ink);margin-top:26px;padding-top:18px}#msg{min-height:1.5em;margin:10px 0}ul{padding-left:20px;margin:0}</style>
+<section id="out"><h2 id="size"></h2><button class="btn" id="save" disabled>STL speichern</button><button class="btn lamp" id="saveb" disabled>Sockel speichern</button><p id="msg" role="status"></p>
+<h2>So druckst du es</h2><ul id="tips"></ul></section></main>
+<script src="three.min.js"></script><script src="bust.js"></script><script>
+// Leuchtkugel und Leuchtwürfel: außen glatt, Bild als Wandstärke auf der Innenseite
+{
+const M=Math,TMIN=.8,TMAX=3,LID=1.2,RIM=2.4;
+// pics: Liste von Funktionen (u,v)->0..1 (1 = dick/dunkel), u nach rechts, v nach unten
+function make(o){const V=[],I=[],pv=[],pt=[],add=(x,y,z)=>(V.push(x,y,z),V.length/3-1),tri=(a,b,c)=>{if(a!==b&&b!==c&&a!==c)I.push(a,b,c)};
+ const mo=o.motif&&[].concat(o.motif),ml=mo&&mo.length,mh=o.mh||0,n=o.pics.length,th=v=>TMIN+v*(TMAX-TMIN),out=[],inn=[];let C,top,ceil,H;
+ const inner=(x,y,z,X,Y,Z,t)=>{const i=add(x,y,z);pv.push(X,Y,Z);pt.push(t);return i};
+ if(o.kind==='cube'){const A=o.size,a=A/2-TMAX,N=M.round(2*a/o.step),R=M.round((A-LID)/o.step),fr=M.max(1,M.round(1.5/o.step));H=A;C=4*(N+2);
+  const rot=(f,x,d)=>f===0?[x,d]:f===1?[d,-x]:f===2?[-x,-d]:[-d,x];
+  const lift=(c,j,f)=>mo&&mo[f%ml]?mh*mo[f%ml](c/N,1-j/R):0,ys=[];if(mo)for(let j=0;j<=R;j++)ys.push((A-LID)*j/R);else ys.push(0);ys.push(A);
+  for(let j=0;j<ys.length;j++){const y=ys[j],r=[];for(let f=0;f<4;f++){for(let c=0;c<=N;c++){const p=rot(f,-a+2*a*c/N,A/2+(j<ys.length-1?lift(c,j,f):0));r.push(add(p[0],y,p[1]))}const p=rot(f,A/2,A/2);r.push(add(p[0],y,p[1]))}out.push(r)}
+  const off=V.length/3;
+  for(let j=0;j<=R;j++){const y=(A-LID)*j/R,r=[];for(let f=0;f<4;f++){const pic=o.pics[f%n];for(let c=0;c<=N;c++){if(c===0&&f>0){r.push(r[r.length-1]);continue}if(c===N&&f===3){r.push(r[0],r[0]);continue}
+    const edge=c<fr||c>N-fr||j<fr||j>R-fr,t=c===0||c===N?TMAX:edge?TMAX:th(pic((c-fr)/(N-2*fr),1-(j-fr)/(R-2*fr))),x=-a+2*a*c/N,p=rot(f,x,A/2-t+lift(c,j,f)),e=c===0?-A/2:c===N?A/2:x,q=rot(f,e,A/2);r.push(inner(p[0],y,p[1],q[0],y*A/(A-LID),q[1],t));if(c===N)r.push(r[r.length-1])}}inn.push(r)}
+  top=add(0,A,0);ceil=add(0,A-LID,0);build(off,A)}
+ else{const R=o.size/2,t0=M.asin(o.hole/o.size),y0=-R*M.cos(t0),rc=o.hole/2-RIM,span=M.PI-t0;H=R-y0;C=4*M.round(2*M.PI*R/o.step/4);const Rn=M.round(span*R/o.step),On=mo?Rn:M.max(48,M.round(Rn/5)),pi=2*M.PI/n,hw=M.min(pi/2*.97,1.05);
+  const lift=(l,lat)=>{if(!mo)return 0;const q=M.round(l/pi),d=l-q*pi,g=mo[q%n%ml],x=d*M.cos(lat)/hw/2+.5,y=.5-(lat-.04)/hw/2;return !g||x<0||x>1||y<0||y>1?0:mh*g(x,y)};
+  const cs=[],sn=[];for(let c=0;c<C;c++){cs.push(M.cos(c/C*2*M.PI));sn.push(M.sin(c/C*2*M.PI))}
+  for(let j=0;j<On;j++){const k=t0+span*j/On,r=[];for(let c=0;c<C;c++){const q=R+(j?lift(c/C*2*M.PI,k-M.PI/2):0),s=M.sin(k)*q;r.push(add(s*sn[c],-M.cos(k)*q-y0,s*cs[c]))}out.push(r)}
+  const off=V.length/3;
+  for(let j=0;j<Rn;j++){const k=t0+span*j/Rn,s=M.sin(k),y=-M.cos(k),lat=k-M.PI/2,r=[];for(let c=0;c<C;c++){let l=c/C*2*M.PI,f=M.round(l/pi),d=l-f*pi;f%=n;const dx=d*M.cos(lat),dy=lat-.04,q=M.hypot(dx,dy)/hw,bg=.5;let v=bg;if(q<1){const e=M.max(0,M.min(1,(1-q)/.12)),g=e*e*(3-2*e);v=bg+(o.pics[f](dx/hw/2+.5,.5-dy/hw/2)-bg)*g}
+    const t=th(v),ri=R-t+(j?lift(c/C*2*M.PI,lat):0);let Y=y*ri-y0,S=s*ri;if(!j)Y=0;if(!j||(k<M.PI/2&&S<rc))S=rc;r.push(inner(S*sn[c],Y,S*cs[c],s*R*sn[c],y*R-y0,s*R*cs[c],t))}inn.push(r)}
+  top=add(0,H,0);ceil=add(0,H-th(.5),0);build(off,H)}
+ function build(off,h){const wall=(g,s)=>{for(let j=0;j<g.length-1;j++)for(let c=0;c<C;c++){const e=(c+1)%C,a=g[j][c],b=g[j][e],d=g[j+1][e],f=g[j+1][c];if(s){tri(a,b,d);tri(a,d,f)}else{tri(a,d,b);tri(a,f,d)}}};
+  wall(out,1);const i0=I.length;wall(inn,0);const L=out[out.length-1],K=inn[inn.length-1],i1=I.length;
+  for(let c=0;c<C;c++){const e=(c+1)%C;tri(top,L[c],L[e]);tri(out[0][e],out[0][c],inn[0][c]);tri(out[0][e],inn[0][c],inn[0][e])}
+  const i2=I.length;for(let c=0;c<C;c++)tri(ceil,K[(c+1)%C],K[c]);
+  // Vorschau: Innenraster auf die Außenhaut gelegt, nach außen gerichtet
+  pv.push(0,h,0);pt.push(o.kind==='cube'?LID:th(.5));const cp=pt.length-1,P=[];for(const[s,e]of[[i0,i1],[i2,I.length]])for(let k=s;k<e;k+=3){const m=q=>I[q]===ceil?cp:I[q]-off;P.push(m(k),m(k+2),m(k+1))}make.p=P}
+ return{V,I,H,pv:new Float32Array(pv),pt,pi:new Uint32Array(make.p),inside:o.kind==='cube'?o.size-2*TMAX:o.hole-2*RIM}}
+function stl(m,flip){const n=m.I.length/3,b=new ArrayBuffer(84+50*n),d=new DataView(b),V=m.V;d.setUint32(80,n,true);let o=84;const p=k=>flip==='raw'?[V[3*k],V[3*k+1],V[3*k+2]]:flip?[V[3*k],V[3*k+2],m.H-V[3*k+1]]:[V[3*k],-V[3*k+2],V[3*k+1]];
+ for(let t=0;t<n;t++){const a=p(m.I[3*t]),e=p(m.I[3*t+1]),c=p(m.I[3*t+2]),u=[0,1,2].map(k=>e[k]-a[k]),v=[0,1,2].map(k=>c[k]-a[k]),N=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=M.hypot(...N)||1;for(const q of[N[0]/l,N[1]/l,N[2]/l,...a,...e,...c]){d.setFloat32(o,q,true);o+=4}o+=2}return b}
+// Sockel: Platte mit LED-Mulde, Kabelrinne nach hinten (+y) und Haltering. Maße in mm, z nach oben
+const FL=3,PL=9;
+function base(o,THREE){const cube=o.kind==='cube',half=cube?o.size/2+4:o.hole/2+8,rim=o.inside/2-.3,led=o.led/2+.5,w=M.min(o.cable/2,led-1),rh=cube?4:3;
+ // offene Kontur gegen den Uhrzeigersinn, von (-w, oben) nach (w, oben)
+ const line=(sq,h,r)=>{const P=[];if(sq){P.push([-w,h]);for(const[x,y,a]of[[-1,1,.5],[-1,-1,1],[1,-1,1.5],[1,1,2]])for(let k=0;k<=8;k++){const t=(a+k/16)*M.PI;P.push([x*(h-r)+r*M.cos(t),y*(h-r)+r*M.sin(t)])}if(w)P.push([w,h])}else{const a=M.asin(w/h),n=128;for(let k=0;k<(w?n+1:n);k++){const t=M.PI/2+a+(2*M.PI-2*a)*k/n;P.push([h*M.cos(t),h*M.sin(t)])}}return P};
+ const v=P=>P.map(q=>new THREE.Vector2(...q)),ext=(A,B,z,h)=>{let S;if(!B)S=new THREE.Shape(v(A));else if(w)S=new THREE.Shape(v([...A,...B.slice().reverse()]));else{S=new THREE.Shape(v(A));S.holes.push(new THREE.Path(v(B)))}const g=new THREE.ExtrudeGeometry(S,{depth:h,bevelEnabled:false,curveSegments:1});g.translate(0,0,z);return(g.index?g.toNonIndexed():g).attributes.position.array};
+ const w0=w,full=(()=>{const P=line(cube,half,6);return P})(),parts=[ext(full,null,0,FL),ext(line(cube,half,6),line(false,led),FL-.2,PL-FL+.2),ext(line(cube,rim,1.5),line(cube,rim-2,1),PL-.2,rh+.2)];
+ const out=new Float32Array(parts.reduce((a,b)=>a+b.length,0));let k=0;for(const q of parts){out.set(q,k);k+=q.length}return{pos:out,w:2*half,h:PL+rh,top:PL,parts}}
+function soup(P){const n=P.length/9;return stl({V:P,I:Uint32Array.from({length:n*3},(_,i)=>i),H:0},'raw')}
+globalThis.Lamp={make,stl,TMIN,base,soup};
+}
+</script>
+<script>
+/*PURE*/
+function buildSTL(z,w,h,s){
+ const P=2*(w-1)+2*(h-1),n=2*(w-1)*(h-1)+3*P,b=new ArrayBuffer(84+50*n),d=new DataView(b);d.setUint32(80,n,true);let o=84;
+ const X=i=>i*s,Y=j=>(h-1-j)*s;
+ const tri=(a,e,c)=>{const ux=e[0]-a[0],uy=e[1]-a[1],uz=e[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;
+  for(const v of[nx/l,ny/l,nz/l,a[0],a[1],a[2],e[0],e[1],e[2],c[0],c[1],c[2]]){d.setFloat32(o,v,true);o+=4}o+=2};
+ const T=(i,j)=>[X(i),Y(j),z[j*w+i]],B=(i,j)=>[X(i),Y(j),0];
+ for(let j=0;j<h-1;j++)for(let i=0;i<w-1;i++){const a=T(i,j),e=T(i+1,j),c=T(i,j+1),f=T(i+1,j+1);tri(a,c,f);tri(a,f,e)}
+ const L=[];for(let i=0;i<w-1;i++)L.push([i,h-1]);for(let j=h-1;j>0;j--)L.push([w-1,j]);for(let i=w-1;i>0;i--)L.push([i,0]);for(let j=0;j<h-1;j++)L.push([0,j]);
+ const m=[X(w-1)/2,Y(0)/2,0];
+ for(let k=0;k<L.length;k++){const p=L[k],q=L[(k+1)%L.length];tri(B(...p),B(...q),T(...q));tri(B(...p),T(...q),T(...p));tri(m,B(...q),B(...p))}
+ return b}
+/*END*/
+{
+const $=i=>document.getElementById(i),V=i=>+$(i).value,cv=$('cv'),cx=cv.getContext('2d');
+let src,sw,sh,px=.5,py=.5,name='beispiel',dl=null,busy=false,q=0;
+const off=document.createElement('canvas'),ox=off.getContext('2d',{willReadFrequently:true});
+const demo=()=>{const c=document.createElement('canvas');c.width=800;c.height=1000;const g=c.getContext('2d');let f=g.createLinearGradient(0,0,0,700);f.addColorStop(0,'#333');f.addColorStop(1,'#ddd');g.fillStyle=f;g.fillRect(0,0,800,1000);g.fillStyle='#fff';g.beginPath();g.arc(550,270,95,0,7);g.fill();
+ [['#999',560,90,.011],['#666',690,70,.016],['#222',820,60,.009]].forEach(([k,y,a,r],n)=>{g.fillStyle=k;g.beginPath();g.moveTo(0,1000);for(let x=0;x<=800;x+=4)g.lineTo(x,y+a*Math.sin(x*r+n*2)+a*.35*Math.sin(x*r*2.7+n));g.lineTo(800,1000);g.fill()});return c};
+src=demo();sw=800;sh=1000;
+const ratio=()=>$('a-45').checked?1.25:$('a-11').checked?1:2/3;
+const crop=()=>{const r=ratio(),w=Math.min(sw,sh/r)/V('zoom'),h=w*r;return{w,h,x:(sw-w)*px,y:(sh-h)*py}};
+function blur(a,w,h,r){if(r<1)return a;let t=new Float32Array(a.length);for(let p=0;p<2;p++){for(const hor of[1,0]){const N=hor?h:w,M=hor?w:h,st=hor?1:w,ln=hor?w:1;for(let n=0;n<N;n++){const b=n*ln,at=k=>a[b+Math.max(0,Math.min(M-1,k))*st];let s=0;for(let k=-r;k<=r;k++)s+=at(k);for(let k=0;k<M;k++){t[b+k*st]=s/(2*r+1);s+=at(k+r+1)-at(k-r)}}[a,t]=[t,a]}}return a}
+function heights(w,h,s){off.width=w;off.height=h;const c=crop();ox.fillStyle='#fff';ox.fillRect(0,0,w,h);ox.imageSmoothingQuality='high';ox.drawImage(src,c.x,c.y,c.w,c.h,0,0,w,h);
+ const d=ox.getImageData(0,0,w,h).data;let g=new Float32Array(w*h);const H=new Uint32Array(256);
+ for(let i=0;i<g.length;i++){g[i]=.299*d[4*i]+.587*d[4*i+1]+.114*d[4*i+2];H[g[i]|0]++}
+ let lo=0,hi=255,a=0;while(lo<254&&(a+=H[lo])<g.length*.01)lo++;a=0;while(hi>lo+1&&(a+=H[hi])<g.length*.01)hi--;
+ g=blur(g,w,h,Math.round(V('smo')/s));
+ const lit=$('m-litho').checked,flip=lit!==$('inv').checked,k=V('con')/100,b=V('bri')/100,mn=V('tmin'),dp=V('dep'),f=Math.round(V('fra')/s);
+ for(let j=0,i=0;j<h;j++)for(let x=0;x<w;x++,i++){let v=((g[i]-lo)/(hi-lo)-.5)*k+.5+b;v=v<0?0:v>1?1:v;if(flip)v=1-v;if(x<f||j<f||x>=w-f||j>=h-f)v=1;g[i]=mn+v*dp}return g}
+function draw(){q=0;const r=ratio(),w=r>1?360:440,h=Math.round(w*r),s=V('wid')/(w-1),z=heights(w,h,s),im=cx.createImageData(w,h),lit=$('m-litho').checked,mn=V('tmin');cv.width=w;cv.height=h;
+ for(let j=0,i=0;j<h;j++)for(let x=0;x<w;x++,i++){let R,G,B;if(lit){const t=Math.exp(-(z[i]-mn)*1.1);R=40+215*t;G=26+214*t*Math.sqrt(t);B=16+184*t*t}else{const dx=(z[i+(x<w-1?1:0)]-z[i-(x?1:0)])/(2*s),dy=(z[i+(j<h-1?w:0)]-z[i-(j?w:0)])/(2*s),l=Math.max(0,(-dx*-.5-dy*-.6+.65)/Math.hypot(dx,dy,1)),c=60+225*l;R=c;G=c*.98;B=c*.94}im.data[4*i]=R;im.data[4*i+1]=G;im.data[4*i+2]=B;im.data[4*i+3]=255}
+ cx.putImageData(im,0,0);
+ $('size').textContent=`${V('wid')} × ${Math.round(V('wid')*r)} × ${(mn+V('dep')).toFixed(1).replace('.',',')} mm`}
+const bust=()=>$('m-bust').checked,ball=()=>$('m-ball').checked,lamp=()=>ball()||$('m-cube').checked;
+let slots=[demo()].map(c=>({c,x:.5,y:.6,z:1,demo:1})),act=0,on=true,lobj=null,lt=0,lyaw=.5;
+const box=t=>{const w=Math.min(t.c.width,t.c.height)/t.z;return[(t.c.width-w)*t.x,(t.c.height-w)*t.y,w]};
+function sampler(t,N,s){const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d',{willReadFrequently:true}),b=box(t);g.imageSmoothingQuality='high';g.drawImage(t.c,b[0],b[1],b[2],b[2],0,0,N,N);const d=g.getImageData(0,0,N,N).data;let a=new Float32Array(N*N);const H=new Uint32Array(256);for(let i=0;i<a.length;i++){a[i]=.299*d[4*i]+.587*d[4*i+1]+.114*d[4*i+2];H[a[i]|0]++}
+ let lo=0,hi=255,q=0;while(lo<254&&(q+=H[lo])<a.length*.01)lo++;q=0;while(hi>lo+1&&(q+=H[hi])<a.length*.01)hi--;a=blur(a,N,N,Math.round(V('smo')/s));const k=V('con')/100,br=V('bri')/100,inv=$('inv').checked;
+ for(let i=0;i<a.length;i++){let v=((a[i]-lo)/(hi-lo)-.5)*k+.5+br;v=v<0?0:v>1?1:v;a[i]=inv?v:-Math.log(.09+.91*v)/2.408}
+ return(u,v)=>{const x=Math.max(0,Math.min(N-1.001,u*(N-1))),y=Math.max(0,Math.min(N-1.001,v*(N-1))),i=x|0,j=y|0,p=x-i,r=y-j,o=j*N+i;return(a[o]*(1-p)+a[o+1]*p)*(1-r)+(a[o+N]*(1-p)+a[o+N+1]*p)*r}}
+const sides=()=>ball()?Math.max(2,slots.length):4,texts=()=>$('own').checked?['stx','stx2','stx3','stx4'].slice(0,sides()).map(i=>$(i).value):[$('stx').value];let small=false;
+function motif(mm,txt){const N=512,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d',{willReadFrequently:true}),T=txt.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,3),sy=$('s-heart').checked?1:$('s-star').checked?2:0;if(!T.length&&!sy)return null;g.fillStyle='#000';g.fillRect(0,0,N,N);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
+ const W=N*(ball()?.62:.8),F=p=>g.font=`800 ${p}px Archivo, Arial, sans-serif`;let fs=T.length===1?120:T.length===2?100:78;for(const t of T){F(100);fs=Math.min(fs,W/g.measureText(t).width*100)}const sh=sy?(T.length?(T.length>2?130:180):300):0,th=T.length*fs*1.1,gap=sy&&T.length?22:0;let y=N/2-(sh+gap+th)/2;
+ if(sy){const r=sh/2,X=N/2,Y=y+r;g.beginPath();if(sy===1){g.moveTo(X,Y+r);g.bezierCurveTo(X-r*1.9,Y-r*.1,X-r*1.05,Y-r*1.35,X,Y-r*.45);g.bezierCurveTo(X+r*1.05,Y-r*1.35,X+r*1.9,Y-r*.1,X,Y+r)}else for(let k=0;k<10;k++){const a=k*Math.PI/5-Math.PI/2,q=k%2?r*.45:r;g.lineTo(X+q*Math.cos(a),Y+q*Math.sin(a))}g.fill()}
+ if(T.length&&fs*mm/N<9)small=true;F(fs);T.forEach((t,i)=>g.fillText(t,N/2,y+sh+gap+fs*1.1*(i+.5)));const d=g.getImageData(0,0,N,N).data;let a=new Float32Array(N*N);for(let i=0;i<a.length;i++)a[i]=d[4*i]/255;a=blur(a,N,N,Math.max(1,Math.round(.45*N/mm)));
+ return(u,v)=>{const x=Math.max(0,Math.min(N-1.001,u*(N-1))),y=Math.max(0,Math.min(N-1.001,v*(N-1))),i=x|0,j=y|0,p=x-i,r=y-j,o=j*N+i;return(a[o]*(1-p)+a[o+1]*p)*(1-r)+(a[o+N]*(1-p)+a[o+N+1]*p)*r}}
+function lampMesh(step){const S=V('lsz'),cube=!ball(),w=cube?S-9:S*1.05,N=Math.max(60,Math.round(w/step));let pics=slots.map(t=>sampler(t,N,w/N));if(!cube&&pics.length<2)pics=[pics[0],pics[0]];return Lamp.make({kind:cube?'cube':'ball',size:S,hole:S*V('hol')/100,step,pics,motif:$('sec').checked?(small=false,texts().map(t=>motif(w,t))):null,mh:V('mhi')})}
+const inside=()=>ball()?V('lsz')*V('hol')/100-4.8:V('lsz')-6;
+const mkBase=()=>Lamp.base({kind:ball()?'ball':'cube',size:V('lsz'),hole:V('lsz')*V('hol')/100,inside:inside(),led:V('ldi'),cable:V('cab')},THREE);
+function lampShow(){lt=0;if(!R3||!lamp())return;const m=lampMesh(V('lsz')/130),nt=$('long').textContent=$('sec').checked&&small?'Die Schrift wird sehr klein und druckt unsauber. Nimm weniger Text, verteile ihn auf mehr Zeilen oder mach die Lampe größer.':'',g=new THREE.BufferGeometry(),c=new Float32Array(m.pt.length*3);m.pt.forEach((t,i)=>{const e=Math.exp(-(t-Lamp.TMIN)*1.1);c[3*i]=.16+.84*e;c[3*i+1]=.1+.84*e*Math.sqrt(e);c[3*i+2]=.06+.72*e*e});
+ g.setAttribute('position',new THREE.BufferAttribute(m.pv,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));g.setIndex(new THREE.BufferAttribute(m.pi,1));g.translate(0,-m.H/2,0);if(ball())g.computeVertexNormals();
+ let go=g;if($('sec').checked){go=new THREE.BufferGeometry();go.setAttribute('position',new THREE.BufferAttribute(new Float32Array(m.V),3));go.setIndex(new THREE.BufferAttribute(new Uint32Array(m.I),1));go.translate(0,-m.H/2,0);go.computeVertexNormals()}
+ if(!lobj){lobj=new THREE.Mesh(g);lobj.matA=new THREE.MeshBasicMaterial({vertexColors:true});sc.add(lobj)}else{lobj.gOn.dispose();lobj.gOff.dispose()}lobj.gOn=g;lobj.gOff=go;
+ lobj.matB?.dispose();lobj.matB=new THREE.MeshStandardMaterial({color:0xf3f0ea,roughness:.8,flatShading:!ball()});lobj.userData.h=m.H;
+ const B=mkBase(),bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(B.pos,3));bg.rotateX(-Math.PI/2);bg.translate(0,-m.H/2-B.top,0);bg.computeVertexNormals();if(!lobj.sock){lobj.sock=new THREE.Mesh(bg,new THREE.MeshStandardMaterial({color:0x8a5a34,roughness:.8}));lobj.add(lobj.sock)}else{lobj.sock.geometry.dispose();lobj.sock.geometry=bg}
+ view()}
+function edit(){const t=slots[act],e=$('ed'),g=e.getContext('2d');e.hidden=$('del').hidden=$('lz').parentElement.hidden=!t;if(t){const b=box(t);g.drawImage(t.c,b[0],b[1],b[2],b[2],0,0,240,240)}
+ $('slots').replaceChildren(...[0,1,2,3].map(i=>{const b=document.createElement('button'),t=slots[i];b.setAttribute('aria-pressed',i===act);b.setAttribute('aria-label',t?'Foto '+(i+1):'Foto hinzufügen');if(t){const c=document.createElement('canvas'),q=box(t);c.width=c.height=120;c.getContext('2d').drawImage(t.c,q[0],q[1],q[2],q[2],0,0,120,120);b.append(c)}else b.textContent='+';b.disabled=i>slots.length;b.onclick=()=>{act=i;if(!t)$('file').click();else $('lz').value=t.z;upd()};return b}));$('del').disabled=slots.length<2}let feat=null,mesh=null,isDemo=true,tried=null,yaw=.45,R3,sc,cam,obj,bt=0,working=false;
+const say=t=>$('hint').textContent=t;
+try{R3=new THREE.WebGLRenderer({canvas:$('c3'),antialias:true,alpha:true});sc=new THREE.Scene();cam=new THREE.PerspectiveCamera(28,1,1,9000);sc.add(new THREE.HemisphereLight(0xffffff,0x554433,.5));const l=new THREE.DirectionalLight(0xffffff,.75);l.position.set(-1,1.2,1);sc.add(l);
+ obj=new THREE.Mesh(new THREE.LatheGeometry([[0,0],[50,0],[50,12],[44,14],[40,24],[20,38],[17,58],[27,70],[36,92],[37,112],[29,134],[14,146],[0,149]].map(p=>new THREE.Vector2(...p)),64),new THREE.MeshStandardMaterial({color:0xd8d4ca,roughness:.75}));obj.geometry.center();obj.material.side=THREE.DoubleSide;obj.userData.h=149;sc.add(obj)}catch(e){R3=null}
+function view(){if(!R3||!(bust()||lamp()))return;const L=lamp(),M=L?lobj:obj;obj.visible=!L;if(lobj)lobj.visible=L;if(!M)return;const c=$('c3'),w=c.clientWidth,h=c.clientHeight;if(!w)return;R3.setPixelRatio(Math.min(2,devicePixelRatio));R3.setSize(w,h,false);cam.aspect=w/h;cam.position.z=M.userData.h*(L?(ball()?1.1:1.42):1)*Math.max(2.5,2.4/cam.aspect);cam.updateProjectionMatrix();M.rotation.order='XYZ';M.rotation.x=L?(ball()?.12:.38):0;M.rotation.y=L?lyaw-(ball()?.4:0):yaw;if(L){M.material=on?M.matA:M.matB;M.geometry=on?M.gOn:M.gOff;M.sock.visible=$('shb').checked}R3.render(sc,cam)}
+new ResizeObserver(view).observe($('c3'));
+function shape(){if(!feat)return;mesh=Bust.build(feat,{n:170,detail:V('det')/100,base:$('base').checked});const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(mesh.V.slice(),3));g.setIndex(new THREE.BufferAttribute(mesh.I,1));g.computeVertexNormals();g.center();if(R3){obj.geometry.dispose();obj.geometry=g;obj.userData.h=mesh.hi[1]-mesh.lo[1]}}
+async function analyse(){if(working||isDemo||tried===src)return;working=true;const cur=src;mesh=feat=null;ready();try{feat=await Bust.analyse(cur,say);tried=cur;if(src===cur){if(feat){say('Forme den Kopf …');await new Promise(r=>setTimeout(r,30));shape();say('Seitlich wischen zum Drehen. Die Rückseite ist geschätzt.')}else say('Kein Gesicht gefunden. Nimm ein Porträt von vorne, gut beleuchtet.')}}catch(e){tried=cur;console.error(e);say('Die Gesichtserkennung läuft in dieser Ansicht nicht. Öffne die Seite in Chrome oder am PC.')}working=false;upd();if(src!==cur&&bust())analyse()}
+const dims=()=>{if(lamp()){$('led').textContent=`Innen passt eine Leuchte bis etwa ${Math.floor(inside())-2} mm Durchmesser, mit Sockel bis ${$('ldi').max} mm.`;const S=V('lsz'),h=ball()?Math.round(S/2*(1+Math.sqrt(1-(V('hol')/100)**2))):S;$('size').textContent=ball()?`Kugel, ${S} mm breit, ${h} mm hoch`:`Würfel, ${S} × ${S} × ${S} mm`;return}if(!bust())return;if(!mesh){$('size').textContent=isDemo?'Noch kein Foto gewählt':'Noch keine Büste';return}const k=V('hei')/(mesh.hi[1]-mesh.lo[1]),f=i=>Math.round((mesh.hi[i]-mesh.lo[i])*k);$('size').textContent=`${f(0)} × ${f(2)} × ${V('hei')} mm`};
+const ready=()=>{$('saveb').disabled=busy||!dl;$('save').disabled=busy||!dl||(bust()&&!mesh)};
+const upd=()=>{const bu=bust(),la=lamp();{const l=$('ldi');l.max=Math.floor(inside()-6)}$('save').textContent=la?'Lampe speichern':'STL speichern';document.querySelectorAll('.flat,.lamp').forEach(e=>e.hidden=!(la&&e.classList.contains('lamp')||!la&&!bu&&e.classList.contains('flat')));document.querySelector('.bust').hidden=!bu;cv.hidden=bu||la;$('c3').hidden=!bu&&!la;$('stage').classList.toggle('night',la&&on);$('hl').hidden=!ball();$('secbox').hidden=!$('sec').checked;{const o=$('own').checked,n=sides();$('more').hidden=!o;$('lb1').textContent=o?'Seite 1':'Text, bis zu drei Zeilen';for(const k of[2,3,4]){const h=k>n;$('stx'+k).hidden=h;document.querySelector(`label[for=stx${k}]`).hidden=h}$('ownn').textContent='Eine Seite ohne Text zeigt nur das Symbol.'+(n<4?' Für mehr Seiten auf der Kugel nimm mehr Fotos.':'')}if(la){if(slots[act]&&+$('lz').value!==slots[act].z)$('lz').value=slots[act].z;edit()}document.querySelectorAll('label.r').forEach(l=>{const i=l.querySelector('input');l.querySelector('output').textContent=i.value.replace('.',',')+(i.dataset.u||'')});
+ const lit=$('m-litho').checked;$('mnote').textContent=la?(ball()?'Außen glatt und weiß. Mit Licht erscheinen die Fotos rundum. Ein einzelnes Foto kommt nach vorne und hinten.':'Außen glatt und weiß. Mit Licht erscheint auf jeder der vier Seiten ein Foto. Wenige Fotos wiederholen sich.'):bu?'Ein ganzer Kopf aus einem Porträt von vorne. Das Gesicht wird vermessen, der Hinterkopf geschätzt.':lit?'Dunkles wird dick, Helles dünn. Mit Licht dahinter erscheint das Foto.':'Helles steht hervor, Dunkles liegt tief. Die Höhe folgt der Helligkeit, nicht der echten Gesichtsform.';
+ const t=la?[...(ball()?['Auf der Öffnung stehend drucken, mit breitem Rand (Brim).','Baumstützen nur vom Druckbett aus einschalten, innen keine.']:['Die Datei liegt richtig herum: Deckel unten, Öffnung oben. Keine Stützen nötig.']),'Weißes PLA, Füllung 100 %, Schichthöhe 0,12 mm oder feiner.','Sockel flach drucken, Ring nach oben, ohne Stützen. Farbe nach Wunsch.','Nur eine LED mit Akku oder USB hineinlegen. Kerzen und Glühlampen werden zu heiß.',$('sec').checked?'Geheimbild: Das Motiv kann bei Licht ganz leicht durchscheinen. Weniger Höhe macht es unauffälliger.':'Probier zuerst eine kleine Lampe, das spart Zeit und Filament.']:bu?['Aufrecht drucken, Baumstützen für Kinn und Nase einschalten.','Schichthöhe 0,12 mm, am Gesicht gern feiner.','Mattes, einfarbiges Filament zeigt die Züge am besten.','Füllung 10 bis 15 % genügt.']:lit?['Weißes PLA verwenden, einfarbig.','Platte in Bambu Studio hochkant stellen, mit Rand (Brim).','Füllung 100 %, Schichthöhe 0,12 mm oder feiner.','Danach eine LED oder ein Fenster dahinter.']:['Flach auf das Druckbett legen, keine Stützen nötig.','Schichthöhe 0,12 mm oder feiner.','Mattes, einfarbiges Filament zeigt die Formen am besten.','Seitliches Licht bringt das Relief zur Geltung.'];
+ $('tips').innerHTML=t.map(x=>`<li>${x}</li>`).join('');ready();if(la){dims();view();clearTimeout(lt);lt=setTimeout(lampShow,lobj?120:0)}else if(bu){dims();view();analyse()}else if(!q)q=requestAnimationFrame(draw)};
+document.addEventListener('input',e=>{const i=e.target.id;if(i==='file')return;if(i==='sec')light(!$('sec').checked);if(i==='lz'&&slots[act])slots[act].z=V('lz');if(e.target.name==='mode')say(lamp()?(slots[0].demo?'Beispielbilder. ':'')+'Seitlich wischen zum Drehen.':bust()?(feat?'Seitlich wischen zum Drehen. Die Rückseite ist geschätzt.':isDemo?'Beispielform. Wähle ein Porträt von vorne.':'Kein Gesicht gefunden. Nimm ein Porträt von vorne.'):(isDemo?'Beispielbild. ':'')+'Mit dem Finger verschieben, unten zoomen.');upd();if((i==='det'||i==='base')&&feat){clearTimeout(bt);bt=setTimeout(()=>{shape();upd()},250)}});
+const light=v=>{on=v;$('lit').textContent=on?'Licht ausschalten':'Licht einschalten';$('lit').setAttribute('aria-pressed',on);upd()};$('lit').onclick=()=>light(!on);
+$('del').onclick=()=>{if(slots.length>1){slots.splice(act,1);act=Math.min(act,slots.length-1);upd()}};
+{let p=null;const e=$('ed'),cl=v=>Math.max(0,Math.min(1,v));e.onpointerdown=v=>{p=[v.clientX,v.clientY];e.setPointerCapture(v.pointerId)};e.onpointerup=e.onpointercancel=()=>p=null;e.onpointermove=v=>{const t=slots[act];if(!p||!t)return;const w=box(t)[2],k=w/e.clientWidth;if(t.c.width-w>1)t.x=cl(t.x-(v.clientX-p[0])*k/(t.c.width-w));if(t.c.height-w>1)t.y=cl(t.y-(v.clientY-p[1])*k/(t.c.height-w));p=[v.clientX,v.clientY];upd()}}
+$('file').onchange=e=>{const l=lamp(),fs=[...e.target.files].slice(0,l?4:1);if(l&&fs.length){if(slots[0].demo){slots=[];act=0}if(fs.length>1&&slots.length&&act<slots.length)act=slots.length>3?0:slots.length}const at=act;fs.forEach((f,i)=>take(f,l?at+i:-1));e.target.value=''};
+const take=(f,slot)=>{const u=URL.createObjectURL(f),im=new Image();
+ im.onload=()=>{const k=Math.min(1,2400/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');sw=c.width=Math.round(im.naturalWidth*k);sh=c.height=Math.round(im.naturalHeight*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,sw,sh);g.drawImage(im,0,0,sw,sh);URL.revokeObjectURL(u);if(slot>=0){const k=slot<slots.length?slot:slots.length;if(k<4){slots[k]={c,x:.5,y:.35,z:1};act=k}if(!isDemo&&k){say('Seitlich wischen zum Drehen.');upd();return}}else if(slots[0].demo)slots=[{c,x:.5,y:.35,z:1}];src=c;isDemo=false;mesh=feat=null;px=py=.5;$('zoom').value=1;name=f.name.replace(/\.[^.]*$/,'').replace(/[^\p{L}\p{N}_-]+/gu,'_').slice(0,60)||'foto';say(lamp()?'Seitlich wischen zum Drehen.':'Mit dem Finger verschieben, unten zoomen.');$('msg').textContent='';upd()};
+ im.onerror=()=>{URL.revokeObjectURL(u);$('hint').textContent='Dieses Bildformat kann der Browser nicht lesen. Nimm bitte ein JPG oder PNG.'};im.src=u};
+let p0=null;cv.onpointerdown=e=>{p0=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointerup=cv.onpointercancel=()=>p0=null;
+cv.onpointermove=e=>{if(!p0)return;const c=crop(),k=c.w/cv.clientWidth,cl=v=>Math.max(0,Math.min(1,v));if(sw-c.w>1)px=cl(px-(e.clientX-p0[0])*k/(sw-c.w));if(sh-c.h>1)py=cl(py-(e.clientY-p0[1])*k/(sh-c.h));p0=[e.clientX,e.clientY];upd()};
+{let x0=null;const c=$('c3');c.onpointerdown=e=>{x0=e.clientX;c.setPointerCapture(e.pointerId)};c.onpointerup=c.onpointercancel=()=>x0=null;c.onpointermove=e=>{if(x0===null)return;if(lamp())lyaw+=(e.clientX-x0)*.012;else yaw+=(e.clientX-x0)*.012;x0=e.clientX;view()}}
+$('saveb').onclick=()=>$('save').onclick('sockel');
+$('save').onclick=async ev=>{if(busy||!dl)return;busy=true;ready();$('msg').textContent='Rechne …';await new Promise(r=>setTimeout(r,40));
+ try{let b,kind;if(ev==='sockel'){b=Lamp.soup(mkBase().pos);kind='sockel'}else if(lamp()){const S=V('lsz');b=Lamp.stl(lampMesh($('sec').checked?Math.max(.4,S/200):Math.max(.35,S/220)),!ball());kind=ball()?'kugellampe':'wuerfellampe'}else if(bust()){b=Bust.stl(mesh,V('hei'));kind='bueste'}else{const W=V('wid'),r=ratio();let s=Math.max(V('stp'),Math.sqrt(W*W*r/6e5));const w=Math.round(W/s)+1;s=W/(w-1);const h=Math.round(W*r/s)+1;b=buildSTL(heights(w,h,s),w,h,s);kind=$('m-litho').checked?'leuchtbild':'relief'}const mb=(b.byteLength/1e6).toFixed(b.byteLength<1e6?1:0).replace('.',',');
+  await dl.save({filename:`${name}_${kind}.stl`,data:new Blob([b])});$('msg').textContent=`Gespeichert (${mb} MB) im Ordner Downloads. Jetzt in Bambu Studio öffnen.`}
+ catch(e){$('msg').textContent=e?.code==='declined'?'Nicht gespeichert.':e?.code==='host_unavailable'?'Speichern ist hier nicht möglich.':e?.code==='rate_limited'?'Bitte kurz warten und noch einmal tippen.':'Speichern hat nicht geklappt. Versuch es im Browser oder am PC.'}
+ busy=false;ready()};
+upd();document.fonts?.load('800 40px Archivo').then(()=>{if($('sec').checked)upd()}).catch(()=>{});
+(async()=>{try{dl={save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([data],{type:'model/stl'})),a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}}}catch{}if(dl)ready();else $('msg').textContent='Speichern ist in dieser Ansicht nicht möglich. Öffne die Seite im Browser oder am PC.'})();
+}
+</script>
+<script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body></html>
